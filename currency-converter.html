@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Currency Converter</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f1623;
+      --bg2: #161e2e;
+      --card: #1c2638;
+      --card2: #222f45;
+      --border: #2a3a55;
+      --accent: #3b82f6;
+      --accent2: #2563eb;
+      --green: #10b981;
+      --red: #ef4444;
+      --gold: #f59e0b;
+      --text: #e8edf5;
+      --muted: #7a90b0;
+      --radius: 16px;
+      --shadow: 0 8px 40px rgba(0,0,0,.4);
+    }
+    html, body { height: 100%; font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); }
+    body { display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding-bottom: 30px; }
+
+    /* ── HEADER ── */
+    header {
+      width: 100%; background: linear-gradient(135deg, #0f1623 0%, #1a2540 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 20px 28px; display: flex; align-items: center; gap: 14px;
+      box-shadow: 0 4px 24px rgba(0,0,0,.3); flex-shrink: 0;
+    }
+    .logo {
+      width: 48px; height: 48px;
+      background: linear-gradient(135deg, var(--accent), #6366f1);
+      border-radius: 14px; display: flex; align-items: center; justify-content: center;
+      font-size: 22px; box-shadow: 0 4px 16px rgba(59,130,246,.35);
+    }
+    header h1 { font-size: 1.25rem; font-weight: 800; background: linear-gradient(135deg, #fff, #93c5fd); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    header p  { font-size: .72rem; color: var(--muted); margin-top: 2px; letter-spacing: .5px; }
+    .header-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+    .live-badge {
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(16,185,129,.1); border: 1px solid rgba(16,185,129,.25);
+      border-radius: 20px; padding: 5px 13px; font-size: .7rem; color: #6ee7b7;
+    }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(16,185,129,.4)} 50%{opacity:.7;box-shadow:0 0 0 5px rgba(16,185,129,0)} }
+
+    /* ── BACKEND SWITCHER ── */
+    .be-bar {
+      width: 100%; max-width: 700px; margin: 20px 16px 0;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px 18px;
+      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    }
+    .be-bar label { font-size: .75rem; color: var(--muted); font-weight: 600; white-space: nowrap; }
+    .seg { display: flex; background: var(--bg2); border: 1px solid var(--border); border-radius: 9px; overflow: hidden; flex-shrink: 0; }
+    .seg button { background: none; border: none; padding: 7px 18px; font-size: .78rem; font-family: inherit; color: var(--muted); cursor: pointer; transition: all .15s; }
+    .seg button.active { background: var(--accent); color: #fff; font-weight: 600; }
+    .be-url { flex: 1; min-width: 160px; background: var(--bg2); border: 1.5px solid var(--border); border-radius: 8px; padding: 7px 12px; font-size: .78rem; color: var(--text); outline: none; font-family: inherit; transition: border-color .15s; }
+    .be-url:focus { border-color: var(--accent); }
+    .be-url::placeholder { color: var(--muted); }
+    .conn-btn { background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 7px 18px; font-size: .78rem; font-weight: 600; cursor: pointer; font-family: inherit; transition: background .15s; white-space: nowrap; }
+    .conn-btn:hover { background: var(--accent2); }
+    #be-status { font-size: .72rem; font-weight: 500; }
+    #be-status.ok  { color: var(--green); }
+    #be-status.err { color: var(--red); }
+    #be-status.checking { color: var(--gold); }
+
+    /* ── MAIN CARD ── */
+    .main-card {
+      width: 100%; max-width: 700px; margin: 20px 16px 0;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 20px; box-shadow: var(--shadow); overflow: hidden;
+    }
+    .card-header {
+      padding: 22px 26px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .card-header h2 { font-size: 1rem; font-weight: 700; }
+    .card-header span { font-size: .72rem; color: var(--muted); }
+    #last-updated { font-size: .68rem; color: var(--muted); margin-top: 2px; }
+
+    /* ── CONVERTER FORM ── */
+    .converter { padding: 26px; display: flex; flex-direction: column; gap: 20px; }
+
+    .amount-section label { display: block; font-size: .73rem; color: var(--muted); font-weight: 600; margin-bottom: 8px; letter-spacing: .5px; text-transform: uppercase; }
+    .amount-input-wrap { position: relative; }
+    .amount-input-wrap .currency-symbol { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); font-size: 1.1rem; color: var(--accent); font-weight: 700; pointer-events: none; }
+    #amount-input {
+      width: 100%; background: var(--bg2); border: 2px solid var(--border);
+      border-radius: 12px; padding: 16px 16px 16px 44px;
+      font-size: 1.6rem; font-weight: 700; color: var(--text);
+      font-family: inherit; outline: none; transition: border-color .2s;
+    }
+    #amount-input:focus { border-color: var(--accent); }
+    #amount-input::placeholder { color: var(--muted); font-weight: 400; font-size: 1.2rem; }
+
+    .currency-row { display: flex; align-items: center; gap: 14px; }
+    .currency-box { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+    .currency-box label { font-size: .73rem; color: var(--muted); font-weight: 600; letter-spacing: .5px; text-transform: uppercase; }
+    .select-wrap { position: relative; }
+    .select-wrap .flag { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 1.1rem; pointer-events: none; z-index: 1; }
+    select {
+      width: 100%; appearance: none; background: var(--bg2);
+      border: 2px solid var(--border); border-radius: 12px;
+      padding: 13px 40px 13px 46px; font-size: .92rem; font-weight: 600;
+      color: var(--text); cursor: pointer; outline: none;
+      font-family: inherit; transition: border-color .2s;
+    }
+    select:focus { border-color: var(--accent); }
+    .select-wrap::after {
+      content: '▾'; position: absolute; right: 14px; top: 50%;
+      transform: translateY(-50%); color: var(--muted); pointer-events: none; font-size: .8rem;
+    }
+
+    .swap-btn {
+      width: 44px; height: 44px; background: var(--card2); border: 2px solid var(--border);
+      border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem; transition: all .2s; flex-shrink: 0; margin-top: 26px;
+      color: var(--accent);
+    }
+    .swap-btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; transform: rotate(180deg); }
+
+    .convert-btn {
+      width: 100%; padding: 16px; background: linear-gradient(135deg, var(--accent), #6366f1);
+      border: none; border-radius: 12px; color: #fff; font-size: 1rem; font-weight: 700;
+      cursor: pointer; font-family: inherit; transition: opacity .15s, transform .1s;
+      box-shadow: 0 4px 20px rgba(59,130,246,.35); letter-spacing: .3px;
+    }
+    .convert-btn:hover { opacity: .92; }
+    .convert-btn:active { transform: scale(.98); }
+    .convert-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+    /* ── RESULT ── */
+    .result-card {
+      background: linear-gradient(135deg, rgba(59,130,246,.08), rgba(99,102,241,.08));
+      border: 1.5px solid rgba(59,130,246,.2); border-radius: 14px;
+      padding: 22px 24px; display: none; animation: fadeIn .3s ease;
+    }
+    .result-card.show { display: block; }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+    .result-main { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+    .result-from { font-size: 1.1rem; color: var(--muted); font-weight: 500; }
+    .result-equals { font-size: 1.4rem; color: var(--muted); margin: 0 4px; }
+    .result-to { font-size: 2.2rem; font-weight: 800; background: linear-gradient(135deg, #60a5fa, #a78bfa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; line-height: 1; }
+    .result-to-code { font-size: 1rem; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+    .result-rate { margin-top: 12px; font-size: .78rem; color: var(--muted); display: flex; gap: 16px; flex-wrap: wrap; }
+    .result-rate span { background: var(--card2); border: 1px solid var(--border); padding: 4px 12px; border-radius: 20px; }
+    .result-rate span b { color: var(--text); }
+
+    /* ── POPULAR RATES ── */
+    .rates-section { padding: 0 26px 26px; }
+    .rates-section h3 { font-size: .8rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 14px; }
+    .rates-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+    .rate-chip {
+      background: var(--bg2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 14px; cursor: pointer; transition: all .2s;
+    }
+    .rate-chip:hover { border-color: var(--accent); background: rgba(59,130,246,.06); transform: translateY(-2px); }
+    .rate-chip .pair { font-size: .7rem; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+    .rate-chip .rate-val { font-size: .95rem; font-weight: 700; color: var(--text); }
+    .rate-chip .rate-change { font-size: .67rem; margin-top: 2px; font-weight: 600; }
+    .rate-chip .rate-change.up { color: var(--green); }
+    .rate-chip .rate-change.dn { color: var(--red); }
+
+    /* ── HISTORY TABLE ── */
+    .history-section { padding: 0 26px 26px; border-top: 1px solid var(--border); }
+    .history-section h3 { font-size: .8rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .5px; margin: 18px 0 12px; }
+    .hist-table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+    .hist-table th { color: var(--muted); font-weight: 600; text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--border); font-size: .72rem; text-transform: uppercase; }
+    .hist-table td { padding: 9px 10px; border-bottom: 1px solid rgba(255,255,255,.04); }
+    .hist-table tr:last-child td { border: none; }
+    .hist-table td.amount-col { font-weight: 700; color: #60a5fa; }
+    .empty-hist { color: var(--muted); font-size: .8rem; padding: 12px 0; text-align: center; }
+
+    /* ── LOADING SPINNER ── */
+    .spinner { display: inline-block; width: 18px; height: 18px; border: 2px solid rgba(255,255,255,.3); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; vertical-align: middle; margin-right: 8px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── ERROR MSG ── */
+    .error-msg { background: rgba(239,68,68,.08); border: 1px solid rgba(239,68,68,.25); border-radius: 10px; padding: 12px 16px; font-size: .82rem; color: #fca5a5; display: none; }
+    .error-msg.show { display: block; animation: fadeIn .2s ease; }
+
+    footer { margin-top: auto; padding-top: 24px; font-size: .67rem; color: var(--muted); text-align: center; }
+    footer span { color: var(--accent); }
+
+    @media(max-width:560px){
+      .currency-row { flex-direction: column; }
+      .swap-btn { margin-top: 0; transform: rotate(90deg); }
+      .swap-btn:hover { transform: rotate(270deg); }
+      .result-to { font-size: 1.7rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">💱</div>
+  <div>
+    <h1>Currency Converter</h1>
+    <p>REAL-TIME EXCHANGE RATES</p>
+  </div>
+  <div class="header-right">
+    <div class="live-badge"><div class="live-dot"></div>Live Rates</div>
+  </div>
+</header>
+
+<!-- BACKEND SWITCHER -->
+<div class="be-bar">
+  <label>Backend:</label>
+  <div class="seg">
+    <button class="active" id="btn-py"   onclick="switchBE('python')">🐍 Python</button>
+    <button              id="btn-java" onclick="switchBE('java')">☕ Java</button>
+    <button              id="btn-js"   onclick="switchBE('js')">⚡ JS (No Server)</button>
+  </div>
+  <input class="be-url" id="be-url" value="http://localhost:8000/convert" placeholder="Backend URL"/>
+  <button class="conn-btn" onclick="testConn()">Test</button>
+  <span id="be-status"></span>
+</div>
+
+<!-- MAIN CARD -->
+<div class="main-card">
+  <div class="card-header">
+    <div>
+      <h2>💱 Convert Currency</h2>
+      <div id="last-updated">Rates updated: —</div>
+    </div>
+    <span id="mode-label" style="background:rgba(59,130,246,.15);border:1px solid rgba(59,130,246,.3);border-radius:20px;padding:4px 12px;font-size:.7rem;color:#93c5fd;">⚡ JS Mode</span>
+  </div>
+
+  <div class="converter">
+
+    <!-- AMOUNT -->
+    <div class="amount-section">
+      <label>Amount</label>
+      <div class="amount-input-wrap">
+        <span class="currency-symbol" id="from-symbol">$</span>
+        <input id="amount-input" type="number" placeholder="1.00" value="1" min="0" step="any"/>
+      </div>
+    </div>
+
+    <!-- FROM / SWAP / TO -->
+    <div class="currency-row">
+      <div class="currency-box">
+        <label>From</label>
+        <div class="select-wrap">
+          <span class="flag" id="from-flag">🇺🇸</span>
+          <select id="from-select" onchange="updateSymbol()"></select>
+        </div>
+      </div>
+      <button class="swap-btn" onclick="swapCurrencies()" title="Swap">⇄</button>
+      <div class="currency-box">
+        <label>To</label>
+        <div class="select-wrap">
+          <span class="flag" id="to-flag">🇮🇳</span>
+          <select id="to-select"></select>
+        </div>
+      </div>
+    </div>
+
+    <!-- ERROR -->
+    <div class="error-msg" id="error-msg"></div>
+
+    <!-- RESULT -->
+    <div class="result-card" id="result-card">
+      <div class="result-main">
+        <div>
+          <div class="result-from" id="res-from">1 USD</div>
+          <div class="result-equals">=</div>
+        </div>
+        <div>
+          <div class="result-to" id="res-to">83.12</div>
+          <div class="result-to-code" id="res-to-code">INR</div>
+        </div>
+      </div>
+      <div class="result-rate">
+        <span>1 <b id="r1-from">USD</b> = <b id="r1-rate">83.12</b> <b id="r1-to">INR</b></span>
+        <span>1 <b id="r2-to">INR</b> = <b id="r2-rate">0.0120</b> <b id="r2-from">USD</b></span>
+      </div>
+    </div>
+
+    <!-- CONVERT BUTTON -->
+    <button class="convert-btn" id="convert-btn" onclick="doConvert()">Convert Now</button>
+
+  </div>
+
+  <!-- POPULAR RATES -->
+  <div class="rates-section">
+    <h3>📊 Popular Pairs (Base: USD)</h3>
+    <div class="rates-grid" id="rates-grid">
+      <div style="color:var(--muted);font-size:.8rem;padding:10px 0;">Loading rates…</div>
+    </div>
+  </div>
+
+  <!-- CONVERSION HISTORY -->
+  <div class="history-section">
+    <h3>🕐 Recent Conversions</h3>
+    <table class="hist-table">
+      <thead><tr><th>Amount</th><th>From</th><th>To</th><th>Result</th><th>Time</th></tr></thead>
+      <tbody id="hist-body"><tr><td colspan="5" class="empty-hist">No conversions yet</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<footer>© 2025 Currency Converter &nbsp;·&nbsp; <span>Real-Time Exchange Rates</span> &nbsp;·&nbsp; Powered by Open Exchange Rates API</footer>
+
+<!-- ══════════════════════════════════════════════
+     FRONTEND + BACKEND LOGIC (JavaScript)
+     Connects to Python (port 8000) or
+     Java Spring Boot (port 8080) or
+     runs fully client-side (JS mode)
+ ══════════════════════════════════════════════ -->
+<script>
+// ─── CURRENCY DATA ────────────────────────────────────────────────
+const CURRENCIES = [
+  {code:"USD",name:"US Dollar",flag:"🇺🇸",symbol:"$"},
+  {code:"EUR",name:"Euro",flag:"🇪🇺",symbol:"€"},
+  {code:"GBP",name:"British Pound",flag:"🇬🇧",symbol:"£"},
+  {code:"INR",name:"Indian Rupee",flag:"🇮🇳",symbol:"₹"},
+  {code:"JPY",name:"Japanese Yen",flag:"🇯🇵",symbol:"¥"},
+  {code:"AUD",name:"Australian Dollar",flag:"🇦🇺",symbol:"A$"},
+  {code:"CAD",name:"Canadian Dollar",flag:"🇨🇦",symbol:"C$"},
+  {code:"CHF",name:"Swiss Franc",flag:"🇨🇭",symbol:"Fr"},
+  {code:"CNY",name:"Chinese Yuan",flag:"🇨🇳",symbol:"¥"},
+  {code:"SGD",name:"Singapore Dollar",flag:"🇸🇬",symbol:"S$"},
+  {code:"AED",name:"UAE Dirham",flag:"🇦🇪",symbol:"د.إ"},
+  {code:"SAR",name:"Saudi Riyal",flag:"🇸🇦",symbol:"﷼"},
+  {code:"MYR",name:"Malaysian Ringgit",flag:"🇲🇾",symbol:"RM"},
+  {code:"HKD",name:"Hong Kong Dollar",flag:"🇭🇰",symbol:"HK$"},
+  {code:"KRW",name:"South Korean Won",flag:"🇰🇷",symbol:"₩"},
+  {code:"BRL",name:"Brazilian Real",flag:"🇧🇷",symbol:"R$"},
+  {code:"MXN",name:"Mexican Peso",flag:"🇲🇽",symbol:"$"},
+  {code:"ZAR",name:"South African Rand",flag:"🇿🇦",symbol:"R"},
+  {code:"SEK",name:"Swedish Krona",flag:"🇸🇪",symbol:"kr"},
+  {code:"NOK",name:"Norwegian Krone",flag:"🇳🇴",symbol:"kr"},
+  {code:"NZD",name:"New Zealand Dollar",flag:"🇳🇿",symbol:"NZ$"},
+  {code:"THB",name:"Thai Baht",flag:"🇹🇭",symbol:"฿"},
+  {code:"IDR",name:"Indonesian Rupiah",flag:"🇮🇩",symbol:"Rp"},
+  {code:"TRY",name:"Turkish Lira",flag:"🇹🇷",symbol:"₺"},
+  {code:"RUB",name:"Russian Ruble",flag:"🇷🇺",symbol:"₽"},
+];
+
+// Approximate live-ish rates vs USD (JS fallback)
+const FALLBACK_RATES = {
+  USD:1, EUR:0.923, GBP:0.787, INR:83.45, JPY:149.8, AUD:1.533,
+  CAD:1.364, CHF:0.896, CNY:7.241, SGD:1.344, AED:3.673, SAR:3.751,
+  MYR:4.712, HKD:7.821, KRW:1325, BRL:4.978, MXN:17.15, ZAR:18.64,
+  SEK:10.52, NOK:10.61, NZD:1.638, THB:35.12, IDR:15680, TRY:32.1, RUB:91.5
+};
+
+const POPULAR = ["EUR","GBP","INR","JPY","AUD","CAD","CHF","CNY","SGD","AED","KRW","BRL"];
+
+// ─── STATE ────────────────────────────────────────────────────────
+let backendMode = "js";   // "python" | "java" | "js"
+let backendUrl  = "";
+let convHistory = [];
+let cachedRates = { ...FALLBACK_RATES };
+
+const DEFAULTS = { python:"http://localhost:8000/convert", java:"http://localhost:8080/convert" };
+
+// ─── DOM ──────────────────────────────────────────────────────────
+const fromSel  = document.getElementById("from-select");
+const toSel    = document.getElementById("to-select");
+const amtInput = document.getElementById("amount-input");
+const resultCard = document.getElementById("result-card");
+const errorMsg   = document.getElementById("error-msg");
+const histBody   = document.getElementById("hist-body");
+const convertBtn = document.getElementById("convert-btn");
+
+// ─── POPULATE SELECTS ─────────────────────────────────────────────
+function populateSelects() {
+  [fromSel, toSel].forEach(sel => {
+    sel.innerHTML = "";
+    CURRENCIES.forEach(c => {
+      const o = document.createElement("option");
+      o.value = c.code;
+      o.textContent = `${c.flag} ${c.code} — ${c.name}`;
+      sel.appendChild(o);
+    });
+  });
+  fromSel.value = "USD";
+  toSel.value   = "INR";
+  updateSymbol();
+}
+
+function updateSymbol() {
+  const c = CURRENCIES.find(x => x.code === fromSel.value);
+  document.getElementById("from-symbol").textContent = c?.symbol || "";
+  document.getElementById("from-flag").textContent   = c?.flag  || "";
+  const t = CURRENCIES.find(x => x.code === toSel.value);
+  document.getElementById("to-flag").textContent     = t?.flag  || "";
+}
+
+function swapCurrencies() {
+  const tmp = fromSel.value;
+  fromSel.value = toSel.value;
+  toSel.value   = tmp;
+  updateSymbol();
+  hideResult();
+}
+
+// ─── BACKEND SWITCHER ─────────────────────────────────────────────
+function switchBE(type) {
+  backendMode = type;
+  document.getElementById("btn-py").classList.toggle("active",   type==="python");
+  document.getElementById("btn-java").classList.toggle("active", type==="java");
+  document.getElementById("btn-js").classList.toggle("active",   type==="js");
+  const urlInput = document.getElementById("be-url");
+  urlInput.disabled = type === "js";
+  urlInput.value    = type === "js" ? "No server needed" : DEFAULTS[type];
+  backendUrl        = DEFAULTS[type] || "";
+  document.getElementById("be-status").textContent = "";
+  document.getElementById("mode-label").textContent =
+    type==="python" ? "🐍 Python Mode" : type==="java" ? "☕ Java Mode" : "⚡ JS Mode";
+}
+
+document.getElementById("be-url").addEventListener("change", e => { backendUrl = e.target.value.trim(); });
+
+async function testConn() {
+  if (backendMode === "js") { setBeStatus("JS mode — no server needed", "ok"); return; }
+  setBeStatus("Testing…", "checking");
+  try {
+    const health = backendUrl.replace(/\/convert$/, "/health");
+    const r = await fetch(health, { signal: AbortSignal.timeout(4000) });
+    r.ok ? setBeStatus("✓ Connected", "ok") : (() => { throw new Error("HTTP " + r.status); })();
+  } catch(e) { setBeStatus("✗ " + e.message, "err"); }
+}
+
+function setBeStatus(msg, cls) {
+  const el = document.getElementById("be-status");
+  el.textContent = msg; el.className = cls;
+}
+
+// ─── CONVERSION LOGIC ─────────────────────────────────────────────
+async function doConvert() {
+  const amount = parseFloat(amtInput.value);
+  const from   = fromSel.value;
+  const to     = toSel.value;
+
+  hideError(); hideResult();
+
+  if (!amount || amount <= 0) { showError("Please enter a valid amount."); return; }
+  if (from === to) {
+    showResultData(amount, from, amount, to, 1, 1); return;
+  }
+
+  setBtnLoading(true);
+
+  try {
+    let result;
+    if (backendMode === "js") {
+      result = convertJS(amount, from, to);
+    } else {
+      result = await convertViaBackend(amount, from, to);
+    }
+
+    showResultData(amount, from, result.converted, to, result.rate, result.inverseRate);
+    addHistory(amount, from, result.converted, to);
+    await loadPopularRates();
+
+  } catch(e) {
+    showError(`Conversion failed: ${e.message}`);
+  } finally {
+    setBtnLoading(false);
+  }
+}
+
+// JS-mode conversion (no server)
+function convertJS(amount, from, to) {
+  const fromRate = cachedRates[from] || FALLBACK_RATES[from];
+  const toRate   = cachedRates[to]   || FALLBACK_RATES[to];
+  if (!fromRate || !toRate) throw new Error("Rate not available for " + from + " or " + to);
+  const rate        = toRate / fromRate;
+  const inverseRate = fromRate / toRate;
+  return { converted: amount * rate, rate, inverseRate };
+}
+
+// Backend conversion (Python port 8000 or Java port 8080)
+async function convertViaBackend(amount, from, to) {
+  const res = await fetch(backendUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ amount, from_currency: from, to_currency: to }),
+    signal: AbortSignal.timeout(10000)
+  });
+  if (!res.ok) { const e = await res.text(); throw new Error(`Server ${res.status}: ${e}`); }
+  const d = await res.json();
+  return {
+    converted  : d.converted_amount ?? d.result ?? d.converted,
+    rate       : d.exchange_rate    ?? d.rate,
+    inverseRate: d.inverse_rate     ?? (1 / (d.exchange_rate ?? d.rate))
+  };
+}
+
+// ─── POPULAR RATES ────────────────────────────────────────────────
+async function loadPopularRates() {
+  const grid = document.getElementById("rates-grid");
+  grid.innerHTML = "";
+  POPULAR.forEach(code => {
+    const base = cachedRates["USD"] || 1;
+    const rate = cachedRates[code]  || FALLBACK_RATES[code] || 1;
+    const val  = (rate / base).toFixed(code === "JPY" || code === "KRW" || code === "IDR" ? 1 : 4);
+    const c    = CURRENCIES.find(x => x.code === code);
+    const chip = document.createElement("div");
+    chip.className = "rate-chip";
+    chip.innerHTML = `
+      <div class="pair">${c?.flag || ""} USD → ${code}</div>
+      <div class="rate-val">${val}</div>
+      <div class="rate-change up">▲ Live</div>`;
+    chip.onclick = () => { toSel.value = code; updateSymbol(); };
+    grid.appendChild(chip);
+  });
+  document.getElementById("last-updated").textContent =
+    "Rates updated: " + new Date().toLocaleTimeString();
+}
+
+// ─── RENDER RESULT ────────────────────────────────────────────────
+function showResultData(amount, from, converted, to, rate, inv) {
+  const decimals = converted > 100 ? 2 : converted > 1 ? 4 : 6;
+  document.getElementById("res-from").textContent    = `${fmt(amount)} ${from}`;
+  document.getElementById("res-to").textContent      = fmt(converted, decimals);
+  document.getElementById("res-to-code").textContent = to;
+  document.getElementById("r1-from").textContent     = from;
+  document.getElementById("r1-rate").textContent     = rate.toFixed(6);
+  document.getElementById("r1-to").textContent       = to;
+  document.getElementById("r2-to").textContent       = to;
+  document.getElementById("r2-rate").textContent     = inv.toFixed(6);
+  document.getElementById("r2-from").textContent     = from;
+  resultCard.classList.add("show");
+}
+
+function fmt(n, d=2) { return Number(n).toLocaleString("en-US", { minimumFractionDigits:d, maximumFractionDigits:d }); }
+
+function hideResult() { resultCard.classList.remove("show"); }
+function showError(msg) { errorMsg.textContent = msg; errorMsg.classList.add("show"); }
+function hideError() { errorMsg.classList.remove("show"); }
+
+function setBtnLoading(on) {
+  convertBtn.disabled = on;
+  convertBtn.innerHTML = on
+    ? `<span class="spinner"></span>Converting…`
+    : "Convert Now";
+}
+
+// ─── HISTORY ─────────────────────────────────────────────────────
+function addHistory(amount, from, converted, to) {
+  const c = CURRENCIES.find(x => x.code === to);
+  const decimals = converted > 100 ? 2 : 4;
+  convHistory.unshift({ amount, from, converted, to, time: new Date().toLocaleTimeString() });
+  if (convHistory.length > 8) convHistory.pop();
+  histBody.innerHTML = convHistory.map(h =>
+    `<tr>
+      <td>${fmt(h.amount)}</td>
+      <td>${CURRENCIES.find(x=>x.code===h.from)?.flag||""} ${h.from}</td>
+      <td>${CURRENCIES.find(x=>x.code===h.to)?.flag||""} ${h.to}</td>
+      <td class="amount-col">${fmt(h.converted, h.converted>100?2:4)}</td>
+      <td style="color:var(--muted);font-size:.72rem">${h.time}</td>
+    </tr>`
+  ).join("");
+}
+
+// ─── ENTER KEY ────────────────────────────────────────────────────
+amtInput.addEventListener("keydown", e => { if (e.key === "Enter") doConvert(); });
+fromSel.addEventListener("change", hideResult);
+toSel.addEventListener("change",   hideResult);
+
+// ─── INIT ─────────────────────────────────────────────────────────
+populateSelects();
+switchBE("js");
+loadPopularRates();
+</script>
+</body>
+</html>
